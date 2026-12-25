@@ -1,0 +1,115 @@
+# Runs the tests on Windows and Mac, and installs him from the zip like a new user would.
+name: Test
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "pictures/**"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:  # only the newest version matters
+  group: test
+  cancel-in-progress: true
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        part:
+          - tests/test_ears.py tests/test_calls.py tests/test_ring.py tests/test_key.py tests/test_public.py
+          - tests/test_risk.py tests/test_new.py tests/test_guard.py tests/test_asking.py tests/test_fast.py tests/test_aside.py
+          - tests/test_eye_closed.py tests/test_parts.py tests/test_screens.py tests/test_watch.py tests/test_orbit.py tests/test_commands.py tests/test_quick.py tests/test_coach.py tests/test_builder.py
+          - tests/test_minecraft.py tests/test_dragon.py tests/test_reflex.py
+          - tests/test_dash.py
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked python -m pytest -q -rs ${{ matrix.part }}
+  new-user:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack the downloads
+        shell: bash
+        run: |
+          command -v uv && echo "uv is already here, so this doesn't show what happens without it"
+          py=$(command -v python3 || command -v python)
+          "$py" tools/get_uv.py && "$py" tools/pack_public.py out
+      - name: Install on a Mac
+        if: runner.os == 'macOS'
+        run: |
+          cd out && unzip -q Maximus-Orbit-Mac.zip && cd "Maximus Orbit for Mac" && ls -l
+          "./Install on Mac.command"
+      - name: Install on Windows
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |  # in a window of its own, like a double-click. The runner closes everything a step started directly
+          C:\Windows\System32\tar.exe -xf out\Maximus-Orbit-Windows.zip -C out
+          Start-Process "$PWD\out\Maximus Orbit for Windows\Start Maximus Orbit.cmd"
+      - name: Is he up?
+        shell: bash
+        run: |
+          for i in $(seq 150); do curl -fs http://127.0.0.1:8437/api/state -o state.json && break; sleep 2; done
+          cat "$HOME/Library/Application Support/Maximus Orbit/maximus.log" "out/Maximus Orbit for Windows/data/maximus.log" 2>/dev/null || true
+          grep -q '"overlay": *true' state.json && grep -q '"claude": *false' state.json && echo "He's up and asks for a key."
+      - name: Take a picture
+        if: always()
+        shell: bash
+        run: |
+          sleep 4
+          if [ "$RUNNER_OS" = macOS ]; then screencapture -x picture.png; else powershell -c "Add-Type -A System.Windows.Forms,System.Drawing; \$s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; \$b=New-Object Drawing.Bitmap \$s.Width,\$s.Height; [Drawing.Graphics]::FromImage(\$b).CopyFromScreen(0,0,0,0,\$b.Size); \$b.Save('picture.png')"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: picture-${{ matrix.os }}
+          path: picture.png
+          if-no-files-found: ignore
+  setup:  # the same with Maximus-Orbit-Setup.exe, and then he has to go away again completely
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/get_uv.py; python tools/pack_public.py out; python tools/make_setup.py out
+      - name: Install quietly, like winget does
+        run: |
+          $p = Start-Process "$PWD\out\Maximus-Orbit-Setup.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=install.log" -Wait -PassThru
+          "exit $($p.ExitCode)"; if ($p.ExitCode) { Get-Content install.log; exit 1 }
+          $him = "$env:LOCALAPPDATA\Programs\Maximus Orbit"
+          Get-ChildItem $him -Force | Select-Object -ExpandProperty Name
+          Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object DisplayName -eq "Maximus Orbit" | Format-List DisplayName, DisplayVersion, Publisher, QuietUninstallString
+          if (Get-Process pythonw -ErrorAction SilentlyContinue) { "He started by himself, he shouldn't"; exit 1 }
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Maximus Orbit.lnk"
+      - name: Is he up?
+        shell: bash
+        run: |
+          for i in $(seq 150); do curl -fs http://127.0.0.1:8437/api/state -o state.json && break; sleep 2; done
+          grep -q '"overlay": *true' state.json && grep -q '"claude": *false' state.json && echo "He's up and asks for a key."
+      - name: Put the same version over it while he's running
+        run: |
+          $p = Start-Process "$PWD\out\Maximus-Orbit-Setup.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=again.log" -Wait -PassThru
+          "exit $($p.ExitCode)"; if ($p.ExitCode) { Get-Content again.log; exit 1 }
+          Start-Process "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Maximus Orbit.lnk"
+          foreach ($i in 1..60) { try { Invoke-RestMethod http://127.0.0.1:8437/api/ping -TimeoutSec 2; break } catch { Start-Sleep 1 } }
+      - name: Remove him while he's running
+        run: |
+          $him = "$env:LOCALAPPDATA\Programs\Maximus Orbit"; $icon = "$([Environment]::GetFolderPath('Desktop'))\Maximus Orbit.lnk"
+          "icon on the desktop before: $(Test-Path $icon)"
+          $p = Start-Process "$him\unins000.exe" "/SILENT /NORESTART" -PassThru  # what winget uses, so nothing may ask for a click
+          if (-not $p.WaitForExit(120000)) { "It waits for something"; exit 1 }
+          Start-Sleep 5
+          $left = @(Get-ChildItem $him -Force -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+          "left in his folder: $left"; "icon left: $(Test-Path $icon)"
+          "start menu left: $(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Maximus Orbit.lnk")"
+          if ($left -notcontains 'data') { "His chats and settings should stay"; exit 1 }
+          if (($left | Where-Object { $_ -ne 'data' }) -or (Test-Path $icon) -or (Get-Process pythonw -ErrorAction SilentlyContinue)) { exit 1 }
