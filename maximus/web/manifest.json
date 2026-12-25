@@ -1,0 +1,2 @@
+{"name": "Maximus Orbit", "short_name": "Maximus", "start_url": "/", "display": "standalone",
+ "background_color": "#08080A", "theme_color": "#08080A", "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]}
