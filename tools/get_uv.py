@@ -7,6 +7,7 @@ It comes from its makers' own page, and it's only used if it's exactly the file 
 
 import hashlib
 import io
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -17,8 +18,14 @@ OUT = Path(__file__).resolve().parent.parent / "uv"
 
 
 def get(url: str) -> bytes:
-    with urllib.request.urlopen(url, timeout=60) as r:
-        return r.read()
+    for wait in (2, 5, 15, 30, 0):  # GitHub is too busy now and then, and answers a moment later
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.read()
+        except OSError:
+            if not wait:
+                raise
+            time.sleep(wait)
 
 
 if __name__ == "__main__":
