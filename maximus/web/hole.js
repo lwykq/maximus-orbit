@@ -118,6 +118,8 @@ vec4 trace(vec2 screen) {
       passes++;
       if (far > INNER && far < OUTER + 0.6) {
         vec4 spot = gas(hit, far, normalize(ray), passes, uPixel / max(abs(dot(normalize(ray), uAxis)), 0.12));
+        // Light that comes round again right at the dark edge lands on single dots. It fades in, so the ring stays clean.
+        if (passes > 1) spot *= smoothstep(2.6, 2.6 + max(0.035, uPixel * 1.5), miss);
         light += spot.rgb * open;
         open *= 1.0 - spot.a;
       }
