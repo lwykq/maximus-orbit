@@ -1,4 +1,7 @@
-"""Makes the two downloads for everybody: Maximus-Orbit-Windows.zip and Maximus-Orbit-Mac.zip.
+"""Makes the downloads for everybody: one zip for Windows, one for Macs with Apple Silicon and one for Intel Macs.
+
+The two Mac ones have the same files in them. The installer looks which chip the Mac has and gets the parts for that one,
+so nobody is stuck with the wrong file.
 
     python tools/pack_public.py [folder]     the folder is ../publish/maximus-orbit if you leave it out
 
@@ -23,10 +26,12 @@ gallery geometry grok hand hearing judge live minecraft models network orbit ove
 server signin speed store tools vault voice widgets""".split()
 WEB = """app.js face.js galaxy.js hole.js icon.ico icon.png index.html manifest.json md.js sky.js style.css widget.css widget.html widget.js""".split()
 BOTH = [*(f"maximus/{n}.py" for n in CODE), *(f"maximus/web/{n}" for n in WEB), ".python-version", "LICENSE", "pyproject.toml", "uv.lock"]
-PACKAGES = {
+PACKAGES = {  # the folder inside, and what goes in
     "Maximus Orbit for Windows": ["Start Maximus Orbit.cmd", "How to start.txt", "uv/uv.exe", "uv/LICENSE-MIT", *BOTH],
     "Maximus Orbit for Mac": ["Install on Mac.command", "mac/Info.plist", "mac/maximus", *BOTH],
 }
+DOWNLOADS = {"Maximus-Orbit-Windows": "Maximus Orbit for Windows", "Maximus-Orbit-Mac-Apple-Silicon": "Maximus Orbit for Mac",
+             "Maximus-Orbit-Mac-Intel": "Maximus Orbit for Mac"}
 RUNNABLE = {"Install on Mac.command", "mac/maximus"}
 PICTURES = (".png", ".ico", ".exe")  # nothing to read in these
 
@@ -66,8 +71,8 @@ def content(name: str) -> bytes:
     return data.replace(b"\n", b"\r\n") if name.endswith((".cmd", ".txt")) else data
 
 
-def pack(title: str, names: list[str], readme: Path | None) -> Path:
-    out = OUT / f"{title.replace(' for ', '-').replace(' ', '-')}.zip"
+def pack(file: str, title: str, names: list[str], readme: Path | None) -> Path:
+    out = OUT / f"{file}.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for name in sorted([*names, "README.md"] if readme else names):
             info = zipfile.ZipInfo(f"{title}/{name}", (2026, 1, 1, 0, 0, 0))
@@ -85,8 +90,8 @@ if __name__ == "__main__":
     if problems:
         sys.exit("Nothing was packed:\n  " + "\n  ".join(problems))
     OUT.mkdir(parents=True, exist_ok=True)
-    for title, names in PACKAGES.items():
-        made = pack(title, names, readme if words and "{{" not in words else None)
+    for file, title in DOWNLOADS.items():
+        made = pack(file, title, PACKAGES[title], readme if words and "{{" not in words else None)
         print(f"Made {made} ({made.stat().st_size / 1024:.0f} KB)")
     if not words or "{{" in words:
         print(f"{readme} isn't finished, so the zips came out without it. Run this again when it is.")
