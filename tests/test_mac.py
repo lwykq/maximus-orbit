@@ -60,16 +60,22 @@ def test_he_finds_orbit_on_a_mac(monkeypatch, tmp_path):
         assert ran == [["open", str(tmp_path / "Applications/Orbit.app")]]
 
 
+def has_bash() -> bool:
+    """Windows brings a "bash" that only says you should install Linux first."""
+    try:
+        return subprocess.run(["bash", "-c", "echo ready"], capture_output=True, timeout=30).stdout.strip() == b"ready"
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def test_the_mac_files_are_fine():
     import plistlib
     info = plistlib.loads((ROOT / "mac/Info.plist").read_bytes())
     assert info["LSMinimumSystemVersion"] == "14.0" and info["CFBundleExecutable"] == "maximus"
+    bash = has_bash()
     for name in ("Install on Mac.command", "mac/maximus"):
         text = (ROOT / name).read_bytes().replace(b"\r\n", b"\n")
         assert text.startswith(b"#!/bin/bash\n") and text.isascii()
-        try:
+        if bash:
             done = subprocess.run(["bash", "-n"], input=text, capture_output=True, timeout=30)
-        except OSError:
-            continue                                          # no bash on this PC
-        if b"WSL" not in done.stdout + done.stderr and b"W\x00S\x00L" not in done.stdout + done.stderr:
             assert done.returncode == 0, done.stderr
