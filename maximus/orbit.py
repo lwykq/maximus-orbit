@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -198,6 +199,8 @@ class Chats:
 # -- the Orbit app itself --------------------------------------------------------------------------------------------
 def app() -> Path | None:
     """Where Orbit is on this computer, if it's here. https://github.com/lwykq/orbit"""
+    if sys.platform == "darwin":
+        return next((spot for spot in (Path("/Applications/Orbit.app"), HOME / "Applications/Orbit.app") if spot.is_dir()), None)
     if sys.platform != "win32":
         return None
     programs = Path(os.environ.get("APPDATA", "")) / "Microsoft/Windows/Start Menu/Programs/Orbit.lnk"
@@ -211,4 +214,7 @@ def show() -> None:
     spot = app()
     if not spot:
         raise ValueError("Orbit isn't on this computer. It's free: github.com/lwykq/orbit")
+    if sys.platform == "darwin":
+        subprocess.run(["open", str(spot)], timeout=20, check=False)
+        return
     os.startfile(spot)                                        # type: ignore[attr-defined]

@@ -65,6 +65,25 @@ if pc.WINDOWS:
         _fields_ = [("attribute", ctypes.c_int), ("data", ctypes.POINTER(_ACCENT)), ("size", ctypes.c_size_t)]
 
 
+def main_screen() -> dict:
+    """On a Mac a window counts from the screen it was made on. Always the one with the menu bar, or he could end up outside."""
+    return {"screen": webview.screens[0]} if pc.MAC else {}
+
+
+def mac_area(x0: float, y0: float, x1: float, y1: float) -> tuple[int, int, int, int]:
+    """The free part of the screen a window is on, without the menu bar and the Dock. A Mac counts up from the bottom."""
+    from AppKit import NSScreen
+    screens = NSScreen.screens()
+    tall, x, y = screens[0].frame().size.height, (x0 + x1) / 2, (y0 + y1) / 2
+
+    def on(screen) -> bool:
+        f = screen.frame()
+        return f.origin.x <= x < f.origin.x + f.size.width and f.origin.y < tall - y <= f.origin.y + f.size.height
+    free = next((s for s in screens if on(s)), screens[0]).visibleFrame()
+    left, top = round(free.origin.x), round(tall - free.origin.y - free.size.height)
+    return left, top, left + round(free.size.width), top + round(free.size.height)
+
+
 class Glass:
     """One floating window."""
 
@@ -115,8 +134,7 @@ class Glass:
             info = _MON(size=ctypes.sizeof(_MON))
             u.GetMonitorInfoW(u.MonitorFromWindow(self.hwnd, 2), ctypes.byref(info))
             return info.work.left, info.work.top, info.work.right, info.work.bottom
-        s = webview.screens[0]
-        return s.x, s.y + 28, s.x + s.width, s.y + s.height
+        return mac_area(*self.rect())
 
     def show(self, focus: bool = False) -> None:
         self.visible = True
@@ -166,7 +184,7 @@ class Overlay:
         width, height = SIZES["buddy"]
         self.main = Glass(webview.create_window(
             "Maximus Orbit", url + "/?overlay=1", width=width, height=height, frameless=True, easy_drag=False,
-            on_top=True, transparent=True, shadow=False, resizable=True, min_size=(60, 40), text_select=True))
+            on_top=True, transparent=True, shadow=False, resizable=True, min_size=(60, 40), text_select=True, **main_screen()))
         app.overlay = self
         app.eye.hide_overlay = self._hide_for_capture
 
@@ -309,7 +327,7 @@ class Overlay:
         else:
             glass = Glass(webview.create_window(
                 f"Maximus widget {slug}", url, width=row["width"], height=row["height"], frameless=True,
-                easy_drag=False, on_top=True, transparent=True, shadow=False, min_size=(30, 20), focus=False))
+                easy_drag=False, on_top=True, transparent=True, shadow=False, min_size=(30, 20), focus=False, **main_screen()))
             glass.window.events.loaded.wait(10)
             glass.prepare()
             self.widgets[slug] = glass

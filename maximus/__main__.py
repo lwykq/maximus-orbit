@@ -30,7 +30,7 @@ def tell(text: str) -> None:
     if no_console and pc.WINDOWS:
         pc.ctypes.windll.user32.MessageBoxW(None, text, "Maximus Orbit", 0x40030)
     elif no_console and pc.MAC:
-        subprocess.Popen(["osascript", "-e", f'display alert "Maximus Orbit" message {json.dumps(text)}'])
+        subprocess.Popen(["osascript", "-e", f'display alert "Maximus Orbit" message {json.dumps(text, ensure_ascii=False)}'])
 
 
 def already_running(port: int) -> bool:
