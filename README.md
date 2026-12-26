@@ -7,9 +7,11 @@
 <p align="center">A little black hole who lives on your screen and does stuff on your PC.<br>by lwykq</p>
 
 <p align="center">
-  <a href="https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Setup.exe"><b>Download for Windows</b></a>
+  <a href="https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Setup.exe"><b>Windows</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Mac.zip"><b>Download for Mac</b></a>
+  <a href="https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Mac-Apple-Silicon.zip"><b>Mac with Apple Silicon</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Mac-Intel.zip"><b>Mac with Intel</b></a>
 </p>
 
 <p align="center"><a href="https://t.me/lwykqs">Telegram</a> · <a href="https://www.youtube.com/@lwykq">YouTube</a></p>
@@ -92,13 +94,13 @@ That proves where the file comes from. It doesn't prove that the code has no mis
 
 Read [this](#the-mac-version) first.
 
-1. [Download the zip](https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Mac.zip) and open it.
+1. Download the zip for [Apple Silicon](https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Mac-Apple-Silicon.zip) (M1 and newer) or for [Intel](https://github.com/lwykq/maximus-orbit/releases/latest/download/Maximus-Orbit-Mac-Intel.zip) and open it. Which one you have is in the Apple menu under **About This Mac**. If you pick the wrong one, that's fine, he gets the right parts anyway.
 2. Open **Install on Mac**. If macOS blocks it, go to System Settings, Privacy & Security, and click **Open Anyway**.
 3. macOS asks for Screen Recording. He needs that to see your screen, so allow it, then quit him and open him again.
 
-**What you need:** Windows 11 (that's what I tried him on) or a Mac, about 750 MB of space, and an account in the [Claude Console](https://platform.claude.com/). You put in at least $5 of credit there. Claude Max, Ultra and Team plans come with some API credit every month that you can use for this. Free and Pro don't. The Claude plan itself doesn't work for him, because Anthropic doesn't let other apps use it. If he should use websites, you also need Chrome or Edge.
+**What you need:** Windows 11 (that's what I tried him on) or a Mac with macOS 14 or newer, about 750 MB of space, and an account in the [Claude Console](https://platform.claude.com/). You put in at least $5 of credit there. Claude Max, Ultra and Team plans come with some API credit every month that you can use for this. Free and Pro don't. The Claude plan itself doesn't work for him, because Anthropic doesn't let other apps use it. If he should use websites, you also need Chrome or Edge.
 
-**New version?** Close him, download the new zip and copy everything over the old folder. Your chats and settings stay. With the installer or on a Mac, just run the new one.
+**New version?** Close him, download the new zip and copy everything over the old folder. Your chats and settings stay. With the installer, just run the new one. On a Mac quit him first, then open the new **Install on Mac**.
 
 **Moved his folder?** Double-click Start Maximus Orbit once, then his icon works again.
 
@@ -210,6 +212,8 @@ If something breaks, open an [issue](https://github.com/lwykq/maximus-orbit/issu
 ## Removing him
 
 Sign out under Menu, **Key & costs** first. Turn off **Start with Windows** in Menu, Settings if you used it, close him and delete his folder and the icon on your desktop. Your chats and settings are in there too, so they go with it. If you pasted a key, delete it in the Claude Console.
+
+On a Mac, quit him and delete **Maximus Orbit** from the Applications folder in your home folder. His chats, settings and parts are in `~/Library/Application Support/Maximus Orbit`, so delete that too.
 
 ## More from me
 
