@@ -1,4 +1,5 @@
 # Runs the tests on Windows and Mac, and installs him from the zip like a new user would.
+# GitHub rarely has a free Mac, so those only run when somebody starts this by hand.
 name: Test
 on:
   push:
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, macos-15-intel]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest", "macos-15-intel"]' || '["windows-latest"]') }}
         part:
           - tests/test_ears.py tests/test_calls.py tests/test_ring.py tests/test_key.py tests/test_public.py
           - tests/test_risk.py tests/test_new.py tests/test_guard.py tests/test_asking.py tests/test_fast.py tests/test_aside.py
@@ -32,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, macos-15-intel]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest", "macos-15-intel"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
